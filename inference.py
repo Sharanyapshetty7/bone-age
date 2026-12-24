@@ -21,15 +21,19 @@ def fetch_weights(path: Path = WEIGHTS_PATH) -> Path:
         part = path.with_suffix(".part")  # never leave a half-written .pt behind
         torch.hub.download_url_to_file(WEIGHTS_URL, str(part), progress=False)
         part.replace(path)
-    if hashlib.sha256(path.read_bytes()).hexdigest() != WEIGHTS_SHA256:
+    with path.open("rb") as f:  # hash in chunks, not one 96 MB read
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    if digest != WEIGHTS_SHA256:
         raise RuntimeError(f"Checksum mismatch for {path}. Delete it and retry.")
     return path
 
 
 def load_model() -> BoneAgeNet:
-    model = BoneAgeNet()
-    state = torch.load(fetch_weights(), map_location="cpu", weights_only=True)
-    model.load_state_dict(state)
+    path = fetch_weights()
+    with torch.device("meta"):  # build the layers without allocating throwaway weights
+        model = BoneAgeNet()
+    state = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    model.load_state_dict(state, assign=True)  # use the loaded tensors directly
     return model.eval()
 
 
