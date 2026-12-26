@@ -1,8 +1,23 @@
-# Bone Age Prediction from Hand X-rays (RSNA)
+# Bone Age Estimation from Hand X-rays
 
-Deep learning model that estimates skeletal bone age (in months) from a paediatric hand/wrist radiograph and the child's sex.
+Estimates a child's skeletal age from a left-hand X-ray and sex, using ResNet-50 in PyTorch.
 
-> **Research project only. Not clinically validated. Not for diagnosis.**
+**[Try the live app](https://bone-age-yxbgwcckchqh5aarezkajw.streamlit.app/)** (if it is asleep, wake it and wait)
+
+> **Research demo only. Not clinically validated. Not for diagnosis.**
+
+![Desktop view showing a sample the model gets wrong](docs/desktop.png)
+
+*A deliberate failure case: recorded age 24 months, estimate 6 months.*
+
+<img src="docs/mobile.jpg" width="600" alt="Mobile view">
+
+## Features
+- Result in years and months, with a Grad-CAM heatmap
+- One-click sample X-rays
+- Upload checks (format, size, colour or blank images)
+- Uploads are processed in memory and not saved by the app
+- Model weights stored as a GitHub Release asset and checksum-verified
 
 ## Results (held-out test set, n = 1,262)
 
@@ -25,8 +40,6 @@ Error by true bone-age bracket (TTA):
 | 144-180 | 412 | 4.85 |
 | 180-240 | 68 | 5.28 |
 
-![Predicted vs actual](pred_vs_actual.png)
-
 ## Data
 - RSNA Pediatric Bone Age dataset (Kaggle: `kmader/rsna-bone-age`), 12,611 labelled radiographs with bone age in months and sex.
 - Random 80/10/10 train/validation/test split (10,088 / 1,261 / 1,262), stratified by sex and 2-year age bin. Seed 42.
@@ -41,26 +54,35 @@ Error by true bone-age bracket (TTA):
 
 Validation MAE was 6.86 months at 256px and 6.44 months at 512px.
 
+## Engineering
+| Check | Result |
+|---|---|
+| App vs notebook predictions, 12 test images | largest difference 0.32 months |
+| Median time per image, TTA / no TTA (one CPU core, development machine) | 2.25 s / 0.4 s |
+
 ## Limitations
-- Single dataset with no external validation; performance on other scanners, populations or hospitals is unknown.
-- Labels are radiologist assessments, which carry their own inter-observer variability.
-- Highest error in infants (very few examples) and in the 72-144 month range, where carpal bones appear and change quickly.
-- Girls score slightly worse than boys (about 0.5 months).
-- Not clinically validated; not a medical device.
+- One dataset, no external validation. Not tested on Indian or other hospital populations.
+- Error is highest for ages 0-3 years (8.34 months, only 38 test images), then 6-12 years (about 7 months).
+- A single prediction can be far off.
+- Upload checks cannot tell a hand X-ray from other greyscale images.
+- Grad-CAM shows only regions that raised the estimate and can highlight background.
 
-## Run
+## Run locally (Python 3.13)
 ```bash
-pip install torch torchvision gradio pillow
-# put stage2_512.pt next to app.py and set AGE_MEAN / AGE_STD in app.py
-python app.py
+git clone https://github.com/Sharanyapshetty7/bone-age
+cd bone-age
+pip install -r requirements-dev.txt
+python -m pytest -q tests/test_app.py tests/test_ui.py
+python -m streamlit run streamlit_app.py
 ```
-
-`AGE_MEAN` and `AGE_STD` are the training-split mean and standard deviation of bone age, printed in the training notebook.
+The weights download automatically on the first prediction.
 
 ## Files
-- `bone_age_notebook.ipynb`: full training and evaluation pipeline
-- `app.py`: Gradio prediction interface
-- `pred_vs_actual.png`: predicted-vs-actual and error plots
+- `streamlit_app.py`: user interface
+- `model.py`, `preprocessing.py`, `inference.py`: network, image pipeline, prediction
+- `checks.py`, `gradcam.py`: upload checks and heatmap
+- `tests/`: unit, UI and notebook-parity tests
+- `bone_age_notebook.ipynb`: training and evaluation
 
-## Acknowledgements
-Dataset: RSNA Pediatric Bone Age Machine Learning Challenge (Halabi et al., 2019).
+## Data attribution
+RSNA Pediatric Bone Age Challenge. See [samples/ATTRIBUTION.md](samples/ATTRIBUTION.md) for the download link and citation.
