@@ -6,11 +6,13 @@ Estimates a child's skeletal age from a left-hand X-ray and sex, using ResNet-50
 
 > **Research demo only. Not clinically validated. Not for diagnosis.**
 
-![Desktop view showing a sample the model gets wrong](docs/desktop.png)
+<img src="docs/desktop.png" width="600" alt="Sample result with Grad-CAM heatmap">
 
-*A deliberate failure case: recorded age 24 months, estimate 6 months.*
+*Sample result: recorded age 16 y, estimate 16 y 6 m (error +5.8 months).*
 
 <img src="docs/mobile.jpg" width="600" alt="Mobile view">
+
+*Mobile view of a deliberate failure case: recorded age 24 months, estimate 6 months.*
 
 ## Features
 - Result in years and months, with a Grad-CAM heatmap
